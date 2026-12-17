@@ -1719,6 +1719,52 @@ describe('GenAITab message collapsing', () => {
   });
 });
 
+describe('GenAITab reasoning parts', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useMessageFormatStore.setState({ overrides: {} });
+  });
+
+  function renderParts(parts: { [key: string]: AttributeValue }[]) {
+    return render(
+      <GenAITab span={makeSpan([{ key: 'gen_ai.output.messages', value: [{ role: 'assistant', parts }] }])} />
+    );
+  }
+
+  it('labels reasoning beside its position, and a reply with its position alone', () => {
+    const { container } = renderParts([
+      { type: 'reasoning', content: 'The user asks how many regions there are.' },
+      { type: 'text', content: 'There are twelve.' },
+    ]);
+
+    const labels = [...container.querySelectorAll('.GenAITab--partLabel')].map(label => label.textContent);
+    expect(labels).toEqual(['Part 1 of 2 · Reasoning', 'Part 2 of 2']);
+  });
+
+  it('labels reasoning that is the only part of its message', () => {
+    const { container } = renderParts([{ type: 'reasoning', content: 'Thinking it over.' }]);
+
+    expect(container.querySelector('.GenAITab--partLabel')?.textContent).toBe('Reasoning');
+  });
+
+  it('leaves a single reply part unlabelled', () => {
+    const { container } = renderParts([{ type: 'text', content: 'There are twelve.' }]);
+
+    expect(container.querySelector('.GenAITab--partLabel')).toBeNull();
+  });
+
+  it('sets reasoning apart from the reply', () => {
+    const { container } = renderParts([
+      { type: 'reasoning', content: 'The user asks how many regions there are.' },
+      { type: 'text', content: 'There are twelve.' },
+    ]);
+
+    const parts = container.querySelectorAll('.GenAITab--messagePart');
+    expect(parts[0]).toHaveClass('GenAITab--messagePart-reasoning');
+    expect(parts[1]).not.toHaveClass('GenAITab--messagePart-reasoning');
+  });
+});
+
 describe('GenAITab media rendering', () => {
   const DATA_URI = 'data:image/png;base64,iVBORw0KGgo=';
 

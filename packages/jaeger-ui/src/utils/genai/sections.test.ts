@@ -341,6 +341,26 @@ describe('extractGenAiSections', () => {
       );
     });
 
+    it('marks a reasoning part as reasoning, and leaves a text part unmarked', () => {
+      const sections = extractGenAiSections(
+        attrs({
+          'gen_ai.output.messages': [
+            {
+              role: 'assistant',
+              parts: [
+                { type: 'reasoning', content: 'The user wants X, so I should call Y.' },
+                { type: 'text', content: 'Here is X.' },
+              ],
+            },
+          ],
+        })
+      );
+      expect(section(sections, 'conversation')?.outputMessages[0].parts).toEqual([
+        { text: 'The user wants X, so I should call Y.', reasoning: true },
+        { text: 'Here is X.' },
+      ]);
+    });
+
     it('renders a tool_call part as a compact function-call string', () => {
       const sections = extractGenAiSections(
         attrs({

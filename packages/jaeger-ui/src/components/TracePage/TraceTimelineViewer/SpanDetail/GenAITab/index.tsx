@@ -407,23 +407,24 @@ function viewHint(format: MessageFormat, canRender: Record<MessageFormat, boolea
 }
 
 /**
- * The view selector for one part, with the part's position beside it when a message holds
- * several. Its copy buttons sit over the content, in PartBody.
+ * The view selector for one part, with a label beside it naming the part's position when a
+ * message holds several, and saying when the part is reasoning. Its copy buttons sit over
+ * the content, in PartBody.
  */
 function PartControls({
   view,
   onFormatChange,
   controlName,
-  position,
+  label,
 }: {
   view: ReturnType<typeof partView>;
   onFormatChange: (format: MessageFormat) => void;
   controlName: string;
-  position: string | null;
+  label: string | null;
 }) {
   return (
     <div className="GenAITab--partControls">
-      {position !== null && <span className="GenAITab--partLabel">{position}</span>}
+      {label !== null && <span className="GenAITab--partLabel">{label}</span>}
       {/* The chosen view's own explanation is on the control, so the reader does not have
           to open the list to find out why this part is shown as an image. */}
       <Tooltip title={viewHint(view.format, view.canRender)} placement="left">
@@ -590,6 +591,14 @@ function MessageBlock({
   );
   const views = parsedParts.map((parsed, i) => partView(parsed, formats[i] ?? seededFormat));
 
+  // Reasoning is labelled even when it is a message's only part: it reads like a reply
+  // otherwise, and nothing else on screen says it is not one.
+  const labelFor = (part: GenAiPart, i: number) => {
+    const position = isSinglePart ? null : `Part ${i + 1} of ${message.parts.length}`;
+    if (!part.reasoning) return position;
+    return position === null ? 'Reasoning' : `${position} · Reasoning`;
+  };
+
   const controlsFor = (part: GenAiPart, i: number) => (
     <PartControls
       view={views[i]}
@@ -604,7 +613,7 @@ function MessageBlock({
           ? `Content format for message ${messageNumber} (${role})`
           : `Content format for part ${i + 1} of message ${messageNumber} (${role})`
       }
-      position={isSinglePart ? null : `Part ${i + 1} of ${message.parts.length}`}
+      label={labelFor(part, i)}
     />
   );
 
@@ -644,7 +653,7 @@ function MessageBlock({
             const view = views[i];
             return (
               <div
-                className="GenAITab--messagePart"
+                className={`GenAITab--messagePart${part.reasoning ? ' GenAITab--messagePart-reasoning' : ''}`}
                 key={part.media ? `${i}-${part.media.src}` : `${i}-text`}
               >
                 {!isSinglePart && controlsFor(part, i)}

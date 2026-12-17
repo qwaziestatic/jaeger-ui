@@ -153,6 +153,12 @@ SPDX-License-Identifier: Apache-2.0
   font-size: 11px;
 }
 
+/* The model's reasoning is set back from its reply, so the reply is what the eye lands on. */
+.GenAITab--messagePart-reasoning .GenAITab--messageContent {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
 .GenAITab--partBody {
   position: relative;
 }

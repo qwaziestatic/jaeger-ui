@@ -81,6 +81,9 @@ export type GenAiPart = {
   // part that is itself a link) and which of the two it is. Loading it needs both, so
   // they are one field and the view never has to guess at either.
   media?: { src: string; type: MediaType };
+  // Set when the part is the model's reasoning rather than its reply. Both are text, so
+  // without this the view could not tell the reader which one they are looking at.
+  reasoning?: true;
 };
 
 export type GenAiMessage = {
@@ -660,8 +663,12 @@ function toPart(part: unknown): GenAiPart {
         ? textPart(rec.content)
         : { text: 'Conversation compacted' };
     case 'text':
-    case 'reasoning':
-      return textPart(typeof rec.content === 'string' ? rec.content : stringifyValue(rec.content ?? rec));
+    case 'reasoning': {
+      const part = textPart(
+        typeof rec.content === 'string' ? rec.content : stringifyValue(rec.content ?? rec)
+      );
+      return rec.type === 'reasoning' ? { ...part, reasoning: true } : part;
+    }
     case 'tool_call':
     case 'server_tool_call': {
       const name = typeof rec.name === 'string' ? rec.name : 'unknown_tool';
